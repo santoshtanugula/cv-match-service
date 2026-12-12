@@ -9,7 +9,7 @@ A small web service that reads a CV and returns structured data. Later steps mat
 | Service skeleton, health check, tests and CI | Done    |
 | Read a CV given as text                      | Done    |
 | Read a CV given as a PDF or Word file        | Done    |
-| Container image                              | Planned |
+| Container image                              | Done    |
 
 ## Run it
 
@@ -21,6 +21,23 @@ uv run uvicorn cv_match.api:app --reload
 ```
 
 Then open <http://127.0.0.1:8000/docs> for a page that lists every address and lets you try it.
+
+## Run it in a container
+
+```bash
+docker build -t cv-match-service .
+docker run --rm -p 8000:8000 --read-only --cap-drop ALL cv-match-service
+```
+
+The image runs as a user without admin rights. `--read-only` gives it a disk it cannot write to, which the service does not need: CVs are only ever held in memory.
+
+To check a running copy from the outside:
+
+```bash
+uv run python -m scripts.smoke_test http://127.0.0.1:8000
+```
+
+It sends a made-up CV as text, as a PDF and as a Word file, and checks each answer.
 
 ## Read a CV
 
@@ -87,7 +104,7 @@ uv run mypy
 uv run pytest
 ```
 
-The same four checks run on every pull request.
+The same four checks run on every pull request. A second job builds the container image, starts it with a read-only disk, and runs the outside check against it.
 
 ## Layout
 
@@ -99,6 +116,8 @@ The same four checks run on every pull request.
 | `src/cv_match/parse.py`   | The rules that read a CV                               |
 | `src/cv_match/skills.py`  | The known skills and their spellings                   |
 | `tests/`                  | Automatic tests, with made-up sample CVs               |
+| `scripts/smoke_test.py`   | Checks a running copy of the service from the outside  |
+| `Dockerfile`              | The recipe for the container image                     |
 | `.github/workflows/`      | The checks that run on every pull request              |
 
 ## Privacy
