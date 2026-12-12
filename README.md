@@ -7,7 +7,7 @@ A small web service that reads a CV and returns structured data. Later steps mat
 | Part                                         | State   |
 | -------------------------------------------- | ------- |
 | Service skeleton, health check, tests and CI | Done    |
-| Read a CV given as text                      | Planned |
+| Read a CV given as text                      | Done    |
 | Read a CV given as a PDF or Word file        | Planned |
 | Container image                              | Planned |
 
@@ -22,6 +22,40 @@ uv run uvicorn cv_match.api:app --reload
 
 Then open <http://127.0.0.1:8000/docs> for a page that lists every address and lets you try it.
 
+## Read a CV
+
+Send the text of a CV to `/cv/parse`:
+
+```bash
+curl -X POST http://127.0.0.1:8000/cv/parse \
+  -H "content-type: application/json" \
+  -d '{"text": "Meera Kapoor\nmeera.kapoor@example.com\n\nSkills\nPython, Docker"}'
+```
+
+The answer holds:
+
+| Field                 | What it is                                                              |
+| --------------------- | ----------------------------------------------------------------------- |
+| `name`                | The name at the top of the CV                                           |
+| `email`, `phone`      | Contact details. The phone number is only looked for at the top         |
+| `links`               | LinkedIn, GitHub and any other web addresses                            |
+| `summary`             | The text of the summary or profile section                              |
+| `skills`              | Known skills written anywhere in the CV, A to Z                         |
+| `sections`            | Each titled part of the CV, with its kind, heading and text             |
+| `roles`               | Each dated period in the work experience section, with its length       |
+| `years_of_experience` | The months those periods cover, with shared months counted once         |
+| `warnings`            | What could not be found                                                 |
+
+How it decides:
+
+- **Fixed rules, no AI model yet.** The same CV always gives the same answer.
+- **Nothing is guessed.** A part that cannot be found is left empty and named in `warnings`.
+- **Years are never overstated.** When a CV gives only years, such as `2019 - 2022`, the last year is left out, so that range counts as 36 months. Dates in the education section are not counted as work.
+- **Everyday words are not skills.** "I excel at planning" does not count as Excel. Very short names such as Go and R count only inside the skills section.
+- **Limits.** A CV may be up to 100,000 characters. A request that is refused is never sent back in the answer.
+
+The list of known skills is in `src/cv_match/skills.py`.
+
 ## Check it
 
 ```bash
@@ -35,11 +69,14 @@ The same four checks run on every pull request.
 
 ## Layout
 
-| Path               | What it holds                               |
-| ------------------ | ------------------------------------------- |
-| `src/cv_match/`    | The service                                 |
-| `tests/`           | Automatic tests                             |
-| `.github/workflows/` | The checks that run on every pull request |
+| Path                      | What it holds                                          |
+| ------------------------- | ------------------------------------------------------ |
+| `src/cv_match/api.py`     | The web addresses and what each one answers            |
+| `src/cv_match/models.py`  | The shapes of the data that goes in and comes out      |
+| `src/cv_match/parse.py`   | The rules that read a CV                               |
+| `src/cv_match/skills.py`  | The known skills and their spellings                   |
+| `tests/`                  | Automatic tests, with made-up sample CVs               |
+| `.github/workflows/`      | The checks that run on every pull request              |
 
 ## Privacy
 
