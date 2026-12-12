@@ -8,7 +8,7 @@ A small web service that reads a CV and returns structured data. Later steps mat
 | -------------------------------------------- | ------- |
 | Service skeleton, health check, tests and CI | Done    |
 | Read a CV given as text                      | Done    |
-| Read a CV given as a PDF or Word file        | Planned |
+| Read a CV given as a PDF or Word file        | Done    |
 | Container image                              | Planned |
 
 ## Run it
@@ -56,6 +56,28 @@ How it decides:
 
 The list of known skills is in `src/cv_match/skills.py`.
 
+## Read a CV file
+
+Send the file itself as the body of the request to `/cv/parse-file`. The answer has the same fields as above.
+
+```bash
+curl -X POST http://127.0.0.1:8000/cv/parse-file \
+  -H "content-type: application/pdf" \
+  --data-binary @cv.pdf
+```
+
+| File                      | Read? | Notes                                                    |
+| ------------------------- | ----- | -------------------------------------------------------- |
+| PDF                       | Yes   | Up to 50 pages. Scans and password-protected files are refused |
+| Word document (`.docx`)   | Yes   | Paragraphs and tables                                    |
+| Plain text                | Yes   | UTF-8                                                    |
+| Old Word document (`.doc`) | No   | Refused with advice to save it as `.docx` or PDF         |
+| Anything else             | No    | Refused                                                  |
+
+- **The content decides the kind of file**, not its name or the stated type.
+- **Limits.** 2 MB per file. Reading stops as soon as the limit is passed, so an oversized upload is never held in full.
+- **Never on disk.** The file is read from the request in memory.
+
 ## Check it
 
 ```bash
@@ -72,6 +94,7 @@ The same four checks run on every pull request.
 | Path                      | What it holds                                          |
 | ------------------------- | ------------------------------------------------------ |
 | `src/cv_match/api.py`     | The web addresses and what each one answers            |
+| `src/cv_match/extract.py` | Turns a PDF, Word or text file into plain text         |
 | `src/cv_match/models.py`  | The shapes of the data that goes in and comes out      |
 | `src/cv_match/parse.py`   | The rules that read a CV                               |
 | `src/cv_match/skills.py`  | The known skills and their spellings                   |
