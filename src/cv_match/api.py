@@ -8,7 +8,8 @@ from pydantic import BaseModel
 
 from cv_match import __version__
 from cv_match.extract import MAX_FILE_BYTES, FileRefused, extract_text
-from cv_match.models import ParsedCV, ParseRequest
+from cv_match.match import match_cv_to_job
+from cv_match.models import MatchRequest, MatchResult, ParsedCV, ParseRequest
 from cv_match.parse import parse_cv
 
 
@@ -63,7 +64,7 @@ def create_app() -> FastAPI:
     """Build the web service. Tests call this to get a fresh copy each time."""
     app = FastAPI(
         title="CV match service",
-        summary="Reads a CV and returns structured data.",
+        summary="Reads a CV, returns structured data, and scores how well it fits a job.",
         version=__version__,
     )
     app.add_exception_handler(RequestValidationError, _refuse_without_echo)
@@ -92,6 +93,18 @@ def create_app() -> FastAPI:
         except FileRefused as refused:
             raise HTTPException(status_code=refused.status, detail=refused.reason) from None
         return parse_cv(text)
+
+    @app.post("/match")
+    def match(request: MatchRequest) -> MatchResult:
+        """Score how well a CV fits a job description, both sent as text, and say why.
+
+        Nothing is stored after the answer is sent.
+        """
+        if not request.cv_text.strip():
+            raise HTTPException(status_code=422, detail="The CV text is empty.")
+        if not request.job_text.strip():
+            raise HTTPException(status_code=422, detail="The job description is empty.")
+        return match_cv_to_job(request.cv_text, request.job_text)
 
     return app
 
