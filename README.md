@@ -1,6 +1,6 @@
 # cv-match-service
 
-A small web service that reads a CV and returns structured data. Later steps match CVs to job descriptions and measure how good the matches are.
+A small web service that reads a CV, returns structured data, and scores how well the CV fits a job description. A later step measures how good the matches are.
 
 ## Status
 
@@ -10,6 +10,8 @@ A small web service that reads a CV and returns structured data. Later steps mat
 | Read a CV given as text                      | Done    |
 | Read a CV given as a PDF or Word file        | Done    |
 | Container image                              | Done    |
+| Match a CV to a job description              | Done    |
+| Measure how good the matches are             | Next    |
 
 ## Run it
 
@@ -37,7 +39,7 @@ To check a running copy from the outside:
 uv run python -m scripts.smoke_test http://127.0.0.1:8000
 ```
 
-It sends a made-up CV as text, as a PDF and as a Word file, and checks each answer.
+It sends a made-up CV as text, as a PDF and as a Word file, matches it to a made-up job, and checks each answer.
 
 ## Read a CV
 
@@ -95,6 +97,38 @@ curl -X POST http://127.0.0.1:8000/cv/parse-file \
 - **Limits.** 2 MB per file. Reading stops as soon as the limit is passed, so an oversized upload is never held in full.
 - **Never on disk.** The file is read from the request in memory.
 
+## Match a CV to a job
+
+Send the text of a CV and of a job description to `/match`:
+
+```bash
+curl -X POST http://127.0.0.1:8000/match \
+  -H "content-type: application/json" \
+  -d '{"cv_text": "...", "job_text": "..."}'
+```
+
+The answer holds:
+
+| Field                 | What it is                                                            |
+| --------------------- | --------------------------------------------------------------------- |
+| `score`               | 0 to 100. Empty when the job names nothing the service can check      |
+| `verdict`             | `strong` (75 and up), `partial` (50 to 74) or `weak`                  |
+| `required_skills`     | The skills the job needs, split into `matched` and `missing`          |
+| `nice_to_have_skills` | The optional skills, split the same way                               |
+| `experience`          | The years the job asks for, the years the CV shows, and whether that is enough |
+| `reasons`             | Plain sentences that explain the score                                |
+| `warnings`            | What could not be checked                                             |
+
+How the score is made:
+
+- **Required skills count for 70, nice-to-have skills for 10, years of experience for 20.** A part the job does not mention is left out, and the others are scaled up to 100. A job that asks for 2 skills and nothing else gives 50 to a CV that shows one of them.
+- **Each part scores the share it meets.** 5 of 7 required skills gives 50 of 70. 4 years against 8 asked for gives 10 of 20. More years than asked for give no extra points.
+- **Optional skills** are those under a heading such as "Nice to have", "Good to have skills" or "Preferred", or on a line that calls them "a plus" or "an advantage". A skill named as both required and optional counts as required.
+- **Text about the company or the benefits is skipped,** so "a learning budget for AWS certifications" does not make AWS a requirement.
+- **Years.** The job's years are read from phrases such as "5+ years", "3-5 years" or "Exp: 4-6 Yrs", taking the lower number. When it names several, the largest counts. If the CV has no dated roles, the experience part scores nothing and a warning says so.
+- **Fixed rules, no AI model yet.** The same CV and job always give the same score.
+- **Limits.** A job description may be up to 30,000 characters. Nothing is stored after the answer is sent.
+
 ## Check it
 
 ```bash
@@ -114,6 +148,7 @@ The same four checks run on every pull request. A second job builds the containe
 | `src/cv_match/extract.py` | Turns a PDF, Word or text file into plain text         |
 | `src/cv_match/models.py`  | The shapes of the data that goes in and comes out      |
 | `src/cv_match/parse.py`   | The rules that read a CV                               |
+| `src/cv_match/match.py`   | The rules that read a job and score a CV against it    |
 | `src/cv_match/skills.py`  | The known skills and their spellings                   |
 | `tests/`                  | Automatic tests, with made-up sample CVs               |
 | `scripts/smoke_test.py`   | Checks a running copy of the service from the outside  |
@@ -122,4 +157,4 @@ The same four checks run on every pull request. A second job builds the containe
 
 ## Privacy
 
-A CV is personal data. The service keeps nothing after it answers: no CV is written to disk, stored in a database or written to a log. Every sample CV in this repository is made up.
+A CV is personal data. The service keeps nothing after it answers: no CV is written to disk, stored in a database or written to a log. Every sample CV and job description in this repository is made up.

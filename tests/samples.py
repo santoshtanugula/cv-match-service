@@ -33,3 +33,37 @@ arjun.rao@example.org
 
 I have worked with Java and Spring Boot since 2015 - 2019 at a bank.
 """
+
+# Made-up job descriptions. The companies do not exist.
+
+FULL_STACK_JOB = """\
+Senior Full-Stack Engineer, Example Freight Co
+
+About us
+We are a 10 year old company. Our sales team runs on Kubernetes-free tools.
+
+What you'll do
+- Build internal tools in React and TypeScript.
+- Design REST APIs for the operations team.
+
+Requirements
+- 5+ years of experience building web applications
+- Python, PostgreSQL, Docker
+- Go
+
+Nice to have
+- Kubernetes
+- Terraform
+
+Benefits
+- A learning budget for AWS certifications
+"""
+
+DATA_JOB = """\
+Lead Data Analyst, Sample Analytics Pvt Ltd
+
+We are looking for someone with 10 years in analytics.
+You will build dashboards in Power BI and models in Python with pandas.
+Strong SQL and Machine Learning knowledge.
+Tableau is a plus.
+"""

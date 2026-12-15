@@ -3,7 +3,8 @@
 Usage: uv run python -m scripts.smoke_test http://127.0.0.1:8000
 
 It waits for the service to come up, then sends the made-up sample CV as
-text, as a PDF and as a Word file, and checks each answer.
+text, as a PDF and as a Word file, matches it to a made-up job, and checks
+each answer.
 """
 
 import json
@@ -14,7 +15,7 @@ import urllib.request
 from typing import Any
 
 from tests.files import pdf_of, word_of
-from tests.samples import MEERA
+from tests.samples import FULL_STACK_JOB, MEERA
 
 
 def call(url: str, body: bytes | None = None, content_type: str = "") -> tuple[int, Any]:
@@ -71,6 +72,16 @@ def main(base: str) -> None:
 
     status, _ = call(f"{base}/cv/parse-file", b"\x89PNG\r\n\x1a\n\x00", "image/png")
     check("a picture is refused", status == 415)
+
+    body = json.dumps({"cv_text": MEERA, "job_text": FULL_STACK_JOB}).encode()
+    status, result = call(f"{base}/match", body, "application/json")
+    check(
+        "sample CV is matched to the sample job",
+        status == 200
+        and result["verdict"] == "strong"
+        and result["required_skills"]["missing"] == []
+        and len(result["reasons"]) == 3,
+    )
 
 
 if __name__ == "__main__":
