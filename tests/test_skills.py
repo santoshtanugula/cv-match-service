@@ -50,3 +50,18 @@ def test_skill_names_are_unique() -> None:
     names = [skill.name for skill in SKILLS]
 
     assert len(names) == len(set(names))
+
+
+def test_a_skill_said_not_to_be_had_is_skipped() -> None:
+    assert find_skills("No hands-on experience with Kubernetes yet. AWS daily.") == ["AWS"]
+    assert find_skills("I have never used Docker") == []
+    assert find_skills("Not familiar with Terraform; strong in Python") == ["Python"]
+
+
+def test_a_negative_word_without_an_experience_word_is_not_a_negation() -> None:
+    assert find_skills("Moved services without downtime using Kubernetes") == ["Kubernetes"]
+
+
+def test_go_to_market_is_not_go_even_in_a_skills_list() -> None:
+    assert find_skills("Go to market, Go-to-market", skills_section="Go to market") == []
+    assert find_skills("Go, Python", skills_section="Go, Python") == ["Go", "Python"]

@@ -1,6 +1,6 @@
 # cv-match-service
 
-A small web service that reads a CV, returns structured data, and scores how well the CV fits a job description. A later step measures how good the matches are.
+A small web service that reads a CV, returns structured data, and scores how well the CV fits a job description. A scorecard of made-up cases measures how often it agrees with a recruiter.
 
 ## Status
 
@@ -11,7 +11,7 @@ A small web service that reads a CV, returns structured data, and scores how wel
 | Read a CV given as a PDF or Word file        | Done    |
 | Container image                              | Done    |
 | Match a CV to a job description              | Done    |
-| Measure how good the matches are             | Next    |
+| Measure how good the matches are             | Done    |
 
 ## Run it
 
@@ -126,8 +126,29 @@ How the score is made:
 - **Optional skills** are those under a heading such as "Nice to have", "Good to have skills" or "Preferred", or on a line that calls them "a plus" or "an advantage". A skill named as both required and optional counts as required.
 - **Text about the company or the benefits is skipped,** so "a learning budget for AWS certifications" does not make AWS a requirement.
 - **Years.** The job's years are read from phrases such as "5+ years", "3-5 years" or "Exp: 4-6 Yrs", taking the lower number. When it names several, the largest counts. If the CV has no dated roles, the experience part scores nothing and a warning says so.
+- **Years short means not strong.** If the CV shows fewer years than the job asks for, the verdict is at most partial, whatever the score.
+- **Skills a CV says it lacks do not count,** such as "no experience with Kubernetes". Skills named only under Interests or Hobbies do not count either.
 - **Fixed rules, no AI model yet.** The same CV and job always give the same score.
 - **Limits.** A job description may be up to 30,000 characters. Nothing is stored after the answer is sent.
+
+## How good are the matches?
+
+`evals/cases.py` holds 22 made-up CV and job pairs. For each one, the verdict a careful recruiter would give was written down before the service was run on it. To see the scorecard:
+
+```bash
+uv run python -m evals.run
+```
+
+On 22 Dec 2026 the service agrees on **18 of 22** and never swaps strong and weak. The first run agreed on 14; the fixes it led to:
+
+- Skills listed only under Interests or Hobbies no longer count.
+- A clause such as "no hands-on experience with Kubernetes" no longer counts as Kubernetes.
+- "Go to market" is not the Go language, even under a skills heading.
+- A CV short of the years a job asks for is never called strong.
+
+Still wrong: three cases where a CV shows 2 of 5 or 6 required skills. The recruiter calls some of these partial and some weak depending on whether the main skill is there, and the service cannot yet tell which skills matter most. One case (5 of 6 skills, the missing one said plainly) is a close call.
+
+A test fails if a change makes the service agree on fewer cases or swap strong and weak.
 
 ## Check it
 
@@ -151,6 +172,7 @@ The same four checks run on every pull request. A second job builds the containe
 | `src/cv_match/match.py`   | The rules that read a job and score a CV against it    |
 | `src/cv_match/skills.py`  | The known skills and their spellings                   |
 | `tests/`                  | Automatic tests, with made-up sample CVs               |
+| `evals/`                  | Made-up CV and job pairs, and the scorecard            |
 | `scripts/smoke_test.py`   | Checks a running copy of the service from the outside  |
 | `Dockerfile`              | The recipe for the container image                     |
 | `.github/workflows/`      | The checks that run on every pull request              |
