@@ -255,6 +255,11 @@ def match_parsed(cv: ParsedCV, job: JobNeeds) -> MatchResult:
     total_weight = sum(weight for weight, _ in parts)
     score = round(100 * sum(weight * share for weight, share in parts) / total_weight)
     verdict = "strong" if score >= STRONG_FROM else "partial" if score >= PARTIAL_FROM else "weak"
+    if verdict == "strong" and experience.met is False:
+        # A recruiter does not call a CV a strong fit when it is short of the
+        # years the job asks for, however many skills it shows.
+        verdict = "partial"
+        reasons.append("Not called strong, because the years the job asks for are not met.")
     return MatchResult(
         score=score,
         verdict=verdict,

@@ -148,3 +148,14 @@ def test_a_heading_and_its_list_can_share_a_line() -> None:
 
     assert job.required_skills == ["Go", "Python"]
     assert job.nice_to_have_skills == ["Docker"]
+
+
+def test_a_cv_short_of_the_years_is_never_called_strong() -> None:
+    cv = parse_cv("Work Experience\nDeveloper\nJan 2025 - Dec 2026\n\nSkills\nPython", today=TODAY)
+    result = match_parsed(cv, JobNeeds(required_skills=["Python"], required_years=3))
+
+    assert result.score == 93  # (70 for skills + 20 x 2/3 for years) out of 90
+    assert result.verdict == "partial"
+    assert result.reasons[-1] == (
+        "Not called strong, because the years the job asks for are not met."
+    )

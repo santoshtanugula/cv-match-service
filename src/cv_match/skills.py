@@ -15,6 +15,8 @@ class Skill:
     exact_case: bool = False
     # Very short names ("Go", "R") only count inside the skills section.
     skills_section_only: bool = False
+    # Words that, right after the name, mean it is not the skill ("Go to market").
+    not_followed_by: str = ""
 
 
 SKILLS: tuple[Skill, ...] = (
@@ -24,7 +26,13 @@ SKILLS: tuple[Skill, ...] = (
     Skill("Java"),
     Skill("C#", ("C Sharp",)),
     Skill("C++"),
-    Skill("Go", ("Golang",), exact_case=True, skills_section_only=True),
+    Skill(
+        "Go",
+        ("Golang",),
+        exact_case=True,
+        skills_section_only=True,
+        not_followed_by=r"[ -]to[ -]market",
+    ),
     Skill("R", exact_case=True, skills_section_only=True),
     Skill("Rust", exact_case=True),
     Skill("Ruby", exact_case=True),
@@ -94,16 +102,39 @@ def _is_acronym(spelling: str) -> bool:
     return len(spelling) <= 4 and spelling.isupper()
 
 
-def _pattern(spelling: str, *, exact_case: bool) -> re.Pattern[str]:
+def _pattern(spelling: str, *, exact_case: bool, not_followed_by: str = "") -> re.Pattern[str]:
     flags = 0 if exact_case or _is_acronym(spelling) else re.IGNORECASE
-    return re.compile(_BEFORE + re.escape(spelling) + _AFTER, flags)
+    guard = f"(?!(?i:{not_followed_by}))" if not_followed_by else ""
+    return re.compile(_BEFORE + re.escape(spelling) + _AFTER + guard, flags)
+
+
+# "No hands-on experience with Kubernetes", "never used Docker", "not familiar
+# with AWS". From the negative word to the end of the clause is dropped. An
+# experience word must follow within a few words, so that "without downtime
+# using Kubernetes" still counts.
+_NEGATED = re.compile(
+    r"\b(?:no|not|never|without|lacks?|lacking)\b(?:\s+[\w-]+){0,3}?\s+"
+    r"(?:experience|exposure|familiar|familiarity|knowledge|worked|used|skills?)\b[^.;\n]*",
+    re.IGNORECASE,
+)
+
+
+def drop_negated(text: str) -> str:
+    """Remove the clauses that say a skill is not had."""
+    return _NEGATED.sub(" ", text)
 
 
 _PATTERNS: tuple[tuple[Skill, tuple[re.Pattern[str], ...], tuple[re.Pattern[str], ...]], ...] = (
     tuple(
         (
             skill,
-            (_pattern(skill.name, exact_case=skill.exact_case),),
+            (
+                _pattern(
+                    skill.name,
+                    exact_case=skill.exact_case,
+                    not_followed_by=skill.not_followed_by,
+                ),
+            ),
             tuple(_pattern(alias, exact_case=False) for alias in skill.aliases),
         )
         for skill in SKILLS
@@ -115,8 +146,10 @@ def find_skills(text: str, skills_section: str = "") -> list[str]:
     """Return the names of the known skills written in the CV, in A to Z order.
 
     `text` is the whole CV. `skills_section` is the text of its skills section,
-    the only place where very short names such as "Go" count.
+    the only place where very short names such as "Go" count. A clause that
+    says a skill is not had, such as "no experience with Kubernetes", is skipped.
     """
+    text, skills_section = drop_negated(text), drop_negated(skills_section)
     found: set[str] = set()
     for skill, name_patterns, alias_patterns in _PATTERNS:
         name_text = skills_section if skill.skills_section_only else text

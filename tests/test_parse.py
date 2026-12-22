@@ -236,3 +236,9 @@ def test_a_very_long_awkward_cv_is_still_read_quickly(piece: str) -> None:
     parse_cv(text, today=TODAY)
 
     assert time.perf_counter() - started < 2
+
+
+def test_skills_named_only_under_interests_are_not_counted() -> None:
+    cv = parse_cv("Skills\nLinux\n\nInterests\nLearning Python and Docker", today=TODAY)
+
+    assert cv.skills == ["Linux"]

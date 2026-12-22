@@ -114,6 +114,7 @@ _DATE_RANGE = re.compile(
 )
 
 _EARLIEST_YEAR = 1950
+_NOT_WORK_TITLES = {"interests", "hobbies"}
 
 
 def clean_text(text: str) -> str:
@@ -302,7 +303,16 @@ def parse_cv(text: str, today: date | None = None) -> ParsedCV:
         if not roles:
             warnings.append("No dated roles were found in the work experience section.")
 
-    skills = find_skills(text, section_text("skills"))
+    # Interests and hobbies say what someone likes, not what they have worked with.
+    worked_text = "\n".join(
+        [top]
+        + [
+            f"{section.title}\n{section.text}"
+            for section in sections
+            if section.title.casefold() not in _NOT_WORK_TITLES
+        ]
+    )
+    skills = find_skills(worked_text, section_text("skills"))
     if not skills:
         warnings.append("None of the skills this service knows were found.")
 
