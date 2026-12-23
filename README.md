@@ -1,6 +1,25 @@
+<div align="center">
+
 # cv-match-service
 
-A small web service that reads a CV, returns structured data, and scores how well the CV fits a job description. A scorecard of made-up cases measures how often it agrees with a recruiter.
+**Send a CV and a job description. Get a fit score, and the reasons for it.**<br>
+A small, fixed-rule web service: reads CVs as text, PDF or Word, never guesses, and is measured against a scorecard of made-up cases.
+
+<a href="https://github.com/santoshtanugula/cv-match-service/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/santoshtanugula/cv-match-service?style=for-the-badge&logo=github&label=Stars&color=e3a008"></a>
+&nbsp;
+<img alt="Python and FastAPI" src="https://img.shields.io/badge/Python-FastAPI-555?style=for-the-badge&logo=python">
+
+<br><br>
+
+<img src="docs/demo.gif" alt="Demo: a made-up CV and job sent to /match, and the answer: score 90, strong, with matched and missing skills and the reasons" width="760">
+
+<sub>Real output from the service for a made-up CV and job, shown in a terminal.</sub>
+
+**If this helps you, a ⭐ helps others find it.**
+
+</div>
+
+---
 
 ## Status
 
